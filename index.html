@@ -1,0 +1,1933 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>No Names</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;0,700;1,300;1,400&family=DM+Mono:wght@300;400;500&family=Raleway:wght@200;300;400;600&display=swap" rel="stylesheet"/>
+
+<!-- ══════════════════════════════════════════
+     FIREBASE SDK — Replace config below with
+     your own Firebase project credentials.
+     ══════════════════════════════════════════ -->
+<script type="module">
+  // ─── PASTE YOUR FIREBASE CONFIG HERE ────────────────────────────────────────
+  const firebaseConfig = {
+    apiKey:            "AIzaSyBilY6AGbMpACEQd-NKwp7ldhcGhmV7B5Y",
+    authDomain:        "no-names-3.firebaseapp.com",
+    projectId:         "no-names-3",
+    storageBucket:     "no-names-3.firebasestorage.app",
+    messagingSenderId: "284087891014",
+    appId:             "1:284087891014:web:ee4a34719af1c030418647"
+  };
+  // ─────────────────────────────────────────────────────────────────────────────
+
+  import { initializeApp }                           from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+  import { getAuth, signInAnonymously, onAuthStateChanged, setPersistence, browserLocalPersistence }
+    from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+  import { getFirestore, doc, collection, setDoc, getDoc, updateDoc, onSnapshot,
+           arrayUnion, serverTimestamp, runTransaction, query, where, getDocs, deleteDoc }
+    from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+  // Make Firebase globals accessible to the main app script
+  const app  = initializeApp(firebaseConfig);
+  const auth = getAuth(app);
+  const db   = getFirestore(app);
+
+  window.__FB = { auth, db, signInAnonymously, onAuthStateChanged, setPersistence,
+    browserLocalPersistence, doc, collection, setDoc, getDoc, updateDoc, onSnapshot,
+    arrayUnion, serverTimestamp, runTransaction, query, where, getDocs, deleteDoc };
+
+  // Attempt silent reconnect
+  setPersistence(auth, browserLocalPersistence).then(() => {
+    signInAnonymously(auth).catch(()=>{});
+  });
+</script>
+
+<style>
+/* ══════════════════════════════════════════
+   ROOT & THEME
+   ══════════════════════════════════════════ */
+:root {
+  --ink:        #080608;
+  --void:       #0d0b0f;
+  --slate:      #141117;
+  --surface:    #1a1720;
+  --surface2:   #221f2a;
+  --rim:        #2e2a38;
+  --muted:      #6b6478;
+  --ghost:      #a89fbb;
+  --chalk:      #e8e0f0;
+  --crimson:    #c0253a;
+  --crimson2:   #9e1e30;
+  --wine:       #6b1428;
+  --gold:       #c9924a;
+  --gold2:      #a8762e;
+  --ember:      #e8a24a;
+  --violet:     #7c5cbf;
+  --violet2:    #5c3fa0;
+  --smoke:      rgba(200,190,220,0.06);
+  --glow-c:     rgba(192,37,58,0.25);
+  --glow-g:     rgba(201,146,74,0.2);
+  --glow-v:     rgba(124,92,191,0.2);
+  --font-serif: 'Cormorant Garamond', Georgia, serif;
+  --font-mono:  'DM Mono', monospace;
+  --font-sans:  'Raleway', sans-serif;
+  --r:          12px;
+  --r2:         20px;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  height: 100%;
+  background: var(--ink);
+  color: var(--chalk);
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1.6;
+  overflow-x: hidden;
+  cursor: default;
+}
+
+/* Grain overlay */
+body::before {
+  content: '';
+  position: fixed; inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+  pointer-events: none; z-index: 9999; opacity: 0.5;
+}
+
+/* Ambient blobs */
+.amb {
+  position: fixed; border-radius: 50%; filter: blur(120px);
+  pointer-events: none; z-index: 0; opacity: 0.18;
+  animation: drift 20s infinite alternate ease-in-out;
+}
+.amb-1 { width: 600px; height: 600px; background: radial-gradient(var(--crimson), transparent 70%); top:-200px; right:-100px; animation-delay: 0s; }
+.amb-2 { width: 500px; height: 500px; background: radial-gradient(var(--violet2), transparent 70%); bottom:-150px; left:-100px; animation-delay: -8s; }
+.amb-3 { width: 300px; height: 300px; background: radial-gradient(var(--gold2), transparent 70%); top:40%; left:40%; animation-delay: -14s; opacity: 0.08; }
+
+@keyframes drift {
+  from { transform: translate(0,0) scale(1); }
+  to   { transform: translate(40px,-40px) scale(1.08); }
+}
+
+/* ══════════════════════════════════════════
+   LAYOUT & SCREENS
+   ══════════════════════════════════════════ */
+#app {
+  position: relative; z-index: 1;
+  min-height: 100vh;
+  display: flex; flex-direction: column; align-items: center;
+}
+
+.screen {
+  display: none; flex-direction: column; align-items: center;
+  width: 100%; max-width: 680px;
+  padding: 32px 20px 60px;
+  animation: fadeUp 0.45s cubic-bezier(.22,.68,0,1.2) both;
+}
+.screen.active { display: flex; }
+
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(28px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ══════════════════════════════════════════
+   WORDMARK
+   ══════════════════════════════════════════ */
+.wordmark {
+  font-family: var(--font-serif);
+  font-size: clamp(3.2rem, 10vw, 5.5rem);
+  font-weight: 300;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--chalk);
+  line-height: 1;
+  position: relative;
+  text-align: center;
+}
+.wordmark span {
+  font-style: italic;
+  color: var(--crimson);
+  text-shadow: 0 0 40px var(--glow-c);
+}
+.tagline {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-top: 6px;
+  text-align: center;
+}
+
+/* ══════════════════════════════════════════
+   GLASS CARD
+   ══════════════════════════════════════════ */
+.card {
+  background: linear-gradient(135deg, var(--surface) 0%, var(--surface2) 100%);
+  border: 1px solid var(--rim);
+  border-radius: var(--r2);
+  padding: 28px 24px;
+  width: 100%;
+  box-shadow: 0 8px 40px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.04);
+  position: relative;
+  overflow: hidden;
+}
+.card::before {
+  content: '';
+  position: absolute; top: 0; left: 0; right: 0; height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.08), transparent);
+}
+.card-title {
+  font-family: var(--font-serif);
+  font-size: 1.6rem;
+  font-weight: 400;
+  color: var(--chalk);
+  margin-bottom: 20px;
+  letter-spacing: 0.04em;
+}
+
+/* ══════════════════════════════════════════
+   INPUTS
+   ══════════════════════════════════════════ */
+.field {
+  display: flex; flex-direction: column; gap: 8px;
+  width: 100%; margin-bottom: 16px;
+}
+.field label {
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  letter-spacing: 0.25em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.input {
+  background: var(--void);
+  border: 1px solid var(--rim);
+  border-radius: var(--r);
+  color: var(--chalk);
+  font-family: var(--font-sans);
+  font-size: 1rem;
+  font-weight: 300;
+  padding: 13px 16px;
+  outline: none;
+  width: 100%;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+.input:focus {
+  border-color: var(--crimson);
+  box-shadow: 0 0 0 3px var(--glow-c);
+}
+.input::placeholder { color: var(--muted); }
+
+textarea.input { resize: vertical; min-height: 90px; }
+
+/* ══════════════════════════════════════════
+   BUTTONS
+   ══════════════════════════════════════════ */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  border: none; border-radius: var(--r);
+  cursor: pointer; font-family: var(--font-sans);
+  font-size: 0.85rem; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase;
+  padding: 13px 28px; transition: all 0.2s; position: relative; overflow: hidden;
+  text-decoration: none;
+}
+.btn::after {
+  content: ''; position: absolute; inset: 0;
+  background: rgba(255,255,255,0.06); opacity: 0; transition: opacity 0.2s;
+}
+.btn:hover::after { opacity: 1; }
+.btn:active { transform: scale(0.97); }
+
+.btn-primary {
+  background: linear-gradient(135deg, var(--crimson) 0%, var(--crimson2) 100%);
+  color: #fff;
+  box-shadow: 0 4px 24px var(--glow-c), inset 0 1px 0 rgba(255,255,255,0.1);
+}
+.btn-secondary {
+  background: var(--surface2);
+  color: var(--chalk);
+  border: 1px solid var(--rim);
+}
+.btn-gold {
+  background: linear-gradient(135deg, var(--gold) 0%, var(--gold2) 100%);
+  color: var(--ink);
+  box-shadow: 0 4px 24px var(--glow-g);
+}
+.btn-ghost {
+  background: transparent;
+  color: var(--muted);
+  border: 1px solid var(--rim);
+}
+.btn-ghost:hover { color: var(--chalk); border-color: var(--ghost); }
+.btn-full { width: 100%; }
+.btn-lg { padding: 16px 36px; font-size: 0.95rem; border-radius: var(--r2); }
+
+/* ══════════════════════════════════════════
+   DIVIDER
+   ══════════════════════════════════════════ */
+.divider {
+  display: flex; align-items: center; gap: 16px;
+  width: 100%; margin: 8px 0;
+  color: var(--muted); font-family: var(--font-mono);
+  font-size: 0.65rem; letter-spacing: 0.2em;
+}
+.divider::before, .divider::after {
+  content: ''; flex: 1; height: 1px; background: var(--rim);
+}
+
+/* ══════════════════════════════════════════
+   BADGE / CHIP
+   ══════════════════════════════════════════ */
+.badge {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 4px 10px; border-radius: 99px;
+  font-family: var(--font-mono); font-size: 0.65rem;
+  letter-spacing: 0.15em; text-transform: uppercase;
+}
+.badge-crimson { background: rgba(192,37,58,0.15); color: var(--crimson); border: 1px solid rgba(192,37,58,0.25); }
+.badge-gold    { background: rgba(201,146,74,0.15); color: var(--ember);   border: 1px solid rgba(201,146,74,0.25); }
+.badge-violet  { background: rgba(124,92,191,0.15); color: #a07de0;        border: 1px solid rgba(124,92,191,0.25); }
+.badge-muted   { background: var(--surface2); color: var(--muted);         border: 1px solid var(--rim); }
+
+/* ══════════════════════════════════════════
+   PLAYER PILL LIST
+   ══════════════════════════════════════════ */
+.player-list {
+  display: flex; flex-wrap: wrap; gap: 8px;
+  width: 100%; padding: 4px 0;
+}
+.player-pill {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 7px 14px; border-radius: 99px;
+  background: var(--void); border: 1px solid var(--rim);
+  font-size: 0.82rem; color: var(--chalk);
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+.player-pill.is-host { border-color: var(--gold); color: var(--ember); }
+.player-pill.is-me   { border-color: var(--violet); }
+.player-pip {
+  width: 7px; height: 7px; border-radius: 50%;
+  background: var(--muted);
+}
+.player-pip.online  { background: #4ecb71; box-shadow: 0 0 6px #4ecb71; }
+.player-pip.host    { background: var(--ember); }
+
+/* ══════════════════════════════════════════
+   CODE DISPLAY
+   ══════════════════════════════════════════ */
+.room-code-display {
+  font-family: var(--font-serif);
+  font-size: clamp(3rem, 12vw, 5rem);
+  font-weight: 300;
+  letter-spacing: 0.35em;
+  color: var(--chalk);
+  text-align: center;
+  text-shadow: 0 0 30px rgba(255,255,255,0.08);
+  cursor: pointer;
+  transition: color 0.2s;
+  padding: 4px 0;
+}
+.room-code-display:hover { color: var(--ember); }
+.copy-hint {
+  font-family: var(--font-mono); font-size: 0.6rem;
+  letter-spacing: 0.2em; color: var(--muted); text-align: center; margin-top: 2px;
+}
+
+/* ══════════════════════════════════════════
+   QR CONTAINER
+   ══════════════════════════════════════════ */
+.qr-wrap {
+  background: var(--surface);
+  border: 1px solid var(--rim);
+  border-radius: var(--r2);
+  padding: 20px;
+  display: flex; flex-direction: column; align-items: center; gap: 10px;
+  width: 100%;
+}
+#qr-canvas {
+  border-radius: 12px;
+  max-width: 200px;
+  width: 100%; height: auto;
+}
+.qr-label {
+  font-family: var(--font-mono); font-size: 0.6rem;
+  letter-spacing: 0.25em; text-transform: uppercase; color: var(--muted);
+}
+
+/* ══════════════════════════════════════════
+   PROMPT DISPLAY
+   ══════════════════════════════════════════ */
+.prompt-card {
+  background: linear-gradient(135deg, var(--surface) 0%, #1e1828 100%);
+  border: 1px solid var(--rim);
+  border-top: 2px solid var(--crimson);
+  border-radius: var(--r2);
+  padding: 32px 28px;
+  width: 100%;
+  box-shadow: 0 12px 50px rgba(0,0,0,0.5), 0 0 60px var(--glow-c);
+}
+.prompt-num {
+  font-family: var(--font-mono); font-size: 0.62rem;
+  letter-spacing: 0.3em; color: var(--crimson); text-transform: uppercase;
+  margin-bottom: 14px;
+}
+.prompt-text {
+  font-family: var(--font-serif);
+  font-size: clamp(1.5rem, 5vw, 2.2rem);
+  font-weight: 300;
+  color: var(--chalk);
+  line-height: 1.35;
+  font-style: italic;
+}
+
+/* ══════════════════════════════════════════
+   ANSWER CARDS (voting)
+   ══════════════════════════════════════════ */
+.answers-grid {
+  display: flex; flex-direction: column; gap: 10px; width: 100%;
+}
+.answer-card {
+  background: var(--surface);
+  border: 2px solid var(--rim);
+  border-radius: var(--r2);
+  padding: 16px 20px;
+  cursor: pointer;
+  font-family: var(--font-sans); font-weight: 300;
+  font-size: 1rem; color: var(--chalk);
+  transition: all 0.22s cubic-bezier(.22,.68,0,1.2);
+  position: relative; overflow: hidden;
+  user-select: none;
+  line-height: 1.5;
+}
+.answer-card::before {
+  content: ''; position: absolute; inset: 0;
+  background: linear-gradient(90deg, var(--glow-c), transparent);
+  opacity: 0; transition: opacity 0.22s;
+}
+.answer-card:hover { border-color: var(--ghost); transform: translateX(4px); }
+.answer-card:hover::before { opacity: 1; }
+.answer-card.selected {
+  border-color: var(--violet);
+  box-shadow: 0 0 0 3px var(--glow-v);
+  transform: translateX(6px);
+}
+.answer-card.selected::before {
+  background: linear-gradient(90deg, var(--glow-v), transparent);
+  opacity: 1;
+}
+.answer-card.confirmed {
+  border-color: #4ecb71;
+  box-shadow: 0 0 0 3px rgba(78,203,113,0.2);
+  transform: translateX(6px);
+}
+.answer-card.confirmed::before {
+  background: linear-gradient(90deg, rgba(78,203,113,0.15), transparent);
+  opacity: 1;
+}
+.answer-card.self { cursor: not-allowed; opacity: 0.45; }
+.answer-card.self:hover { transform: none; border-color: var(--rim); }
+
+/* ══════════════════════════════════════════
+   REVEAL ROWS
+   ══════════════════════════════════════════ */
+.reveal-list { display: flex; flex-direction: column; gap: 10px; width: 100%; }
+.reveal-row {
+  background: var(--surface);
+  border: 1px solid var(--rim);
+  border-radius: var(--r2);
+  padding: 14px 18px;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  animation: fadeUp 0.35s both;
+}
+.reveal-row:nth-child(2) { animation-delay: .08s; }
+.reveal-row:nth-child(3) { animation-delay: .16s; }
+.reveal-row:nth-child(4) { animation-delay: .24s; }
+.reveal-row:nth-child(5) { animation-delay: .32s; }
+
+.reveal-answer { font-size: 0.95rem; color: var(--chalk); flex: 1; }
+.reveal-author {
+  font-family: var(--font-mono); font-size: 0.72rem;
+  color: var(--ember); letter-spacing: 0.06em; white-space: nowrap;
+}
+.reveal-votes {
+  display: flex; align-items: center; gap: 5px;
+  font-family: var(--font-mono); font-size: 0.75rem;
+  color: var(--gold); font-weight: 500;
+}
+
+/* ══════════════════════════════════════════
+   LEADERBOARD
+   ══════════════════════════════════════════ */
+.lb-list { display: flex; flex-direction: column; gap: 8px; width: 100%; }
+.lb-row {
+  display: flex; align-items: center; gap: 14px;
+  background: var(--surface);
+  border: 1px solid var(--rim);
+  border-radius: var(--r2);
+  padding: 14px 18px;
+  animation: fadeUp 0.35s both;
+}
+.lb-row:nth-child(2) { animation-delay:.07s }
+.lb-row:nth-child(3) { animation-delay:.14s }
+.lb-row:nth-child(4) { animation-delay:.21s }
+.lb-row:nth-child(5) { animation-delay:.28s }
+.lb-row:nth-child(6) { animation-delay:.35s }
+
+.lb-row.rank-1 {
+  border-color: var(--gold);
+  box-shadow: 0 0 20px var(--glow-g);
+  background: linear-gradient(135deg, var(--surface) 0%, rgba(201,146,74,0.06) 100%);
+}
+.lb-rank {
+  font-family: var(--font-serif); font-size: 1.6rem; font-weight: 300;
+  color: var(--muted); width: 32px; text-align: center; flex-shrink: 0;
+}
+.lb-row.rank-1 .lb-rank { color: var(--ember); }
+.lb-name { flex: 1; font-size: 0.95rem; color: var(--chalk); }
+.lb-score {
+  font-family: var(--font-mono); font-size: 1rem;
+  font-weight: 500; color: var(--chalk);
+}
+.lb-row.rank-1 .lb-score { color: var(--ember); }
+.lb-delta {
+  font-family: var(--font-mono); font-size: 0.72rem;
+  color: #4ecb71; min-width: 36px; text-align: right;
+}
+
+/* ══════════════════════════════════════════
+   MODE TOGGLE
+   ══════════════════════════════════════════ */
+.mode-group {
+  display: flex; gap: 0; width: 100%;
+  border: 1px solid var(--rim); border-radius: var(--r2); overflow: hidden;
+}
+.mode-opt {
+  flex: 1; padding: 12px 8px; text-align: center;
+  cursor: pointer; transition: all 0.2s;
+  font-family: var(--font-mono); font-size: 0.65rem;
+  letter-spacing: 0.15em; text-transform: uppercase;
+  color: var(--muted); background: var(--void);
+  border: none; outline: none;
+  border-right: 1px solid var(--rim);
+}
+.mode-opt:last-child { border-right: none; }
+.mode-opt.active {
+  background: var(--surface2);
+  color: var(--chalk);
+}
+.mode-opt.active.crimson { color: var(--crimson); background: rgba(192,37,58,0.12); }
+.mode-opt.active.gold    { color: var(--ember);   background: rgba(201,146,74,0.1); }
+
+/* ══════════════════════════════════════════
+   STATUS INDICATOR
+   ══════════════════════════════════════════ */
+.status-bar {
+  display: flex; align-items: center; gap: 8px;
+  font-family: var(--font-mono); font-size: 0.62rem;
+  letter-spacing: 0.15em; color: var(--muted);
+  padding: 4px 0;
+}
+.status-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--muted); }
+.status-dot.live { background: #4ecb71; box-shadow: 0 0 6px #4ecb71; animation: pulse 2s infinite; }
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; } 50% { opacity: 0.4; }
+}
+
+/* ══════════════════════════════════════════
+   TOAST
+   ══════════════════════════════════════════ */
+#toast {
+  position: fixed; bottom: 28px; left: 50%; transform: translateX(-50%) translateY(20px);
+  background: var(--surface2); border: 1px solid var(--rim);
+  border-radius: 99px; padding: 10px 22px;
+  font-family: var(--font-mono); font-size: 0.72rem;
+  letter-spacing: 0.1em; color: var(--chalk);
+  box-shadow: 0 8px 30px rgba(0,0,0,0.5);
+  opacity: 0; transition: all 0.35s cubic-bezier(.22,.68,0,1.2);
+  z-index: 1000; pointer-events: none; white-space: nowrap;
+}
+#toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+/* ══════════════════════════════════════════
+   WAITING STATE
+   ══════════════════════════════════════════ */
+.waiting {
+  display: flex; flex-direction: column; align-items: center; gap: 14px;
+  padding: 40px 20px; text-align: center;
+}
+.wait-icon {
+  font-size: 2.4rem; animation: float 3s infinite ease-in-out;
+}
+@keyframes float {
+  0%,100% { transform: translateY(0); }
+  50%      { transform: translateY(-10px); }
+}
+.wait-text {
+  font-family: var(--font-serif); font-size: 1.2rem;
+  font-style: italic; color: var(--ghost);
+}
+.wait-sub {
+  font-family: var(--font-mono); font-size: 0.62rem;
+  letter-spacing: 0.2em; color: var(--muted);
+}
+
+/* ══════════════════════════════════════════
+   SUBMIT COUNT
+   ══════════════════════════════════════════ */
+.submit-count {
+  font-family: var(--font-mono); font-size: 0.72rem;
+  color: var(--muted); letter-spacing: 0.15em; text-align: center;
+}
+
+/* ══════════════════════════════════════════
+   HERO WINNER
+   ══════════════════════════════════════════ */
+.winner-wrap {
+  display: flex; flex-direction: column; align-items: center;
+  gap: 10px; padding: 20px 0;
+}
+.winner-crown { font-size: 3.5rem; animation: float 3s infinite ease-in-out; }
+.winner-label {
+  font-family: var(--font-mono); font-size: 0.65rem;
+  letter-spacing: 0.3em; color: var(--muted); text-transform: uppercase;
+}
+.winner-name {
+  font-family: var(--font-serif);
+  font-size: clamp(2.2rem, 8vw, 3.8rem);
+  font-weight: 300; font-style: italic;
+  color: var(--ember);
+  text-shadow: 0 0 40px var(--glow-g);
+  text-align: center;
+}
+.winner-score {
+  font-family: var(--font-mono); font-size: 1.4rem;
+  color: var(--chalk); font-weight: 500;
+}
+
+/* ══════════════════════════════════════════
+   PROMPT CONTRIBUTION
+   ══════════════════════════════════════════ */
+.prompt-contrib {
+  background: var(--void);
+  border: 1px dashed var(--rim);
+  border-radius: var(--r);
+  padding: 14px 16px;
+  display: flex; gap: 10px; align-items: flex-start;
+  margin-bottom: 10px;
+}
+.prompt-contrib textarea {
+  flex: 1; background: transparent; border: none;
+  outline: none; color: var(--chalk); font-family: var(--font-sans);
+  font-size: 0.9rem; font-weight: 300; resize: none; min-height: 50px;
+  line-height: 1.5;
+}
+.prompt-contrib textarea::placeholder { color: var(--muted); }
+.contrib-num {
+  font-family: var(--font-mono); font-size: 0.65rem;
+  color: var(--crimson); padding-top: 3px; flex-shrink: 0;
+}
+
+/* ══════════════════════════════════════════
+   TOGGLE SWITCH
+   ══════════════════════════════════════════ */
+.toggle-row {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 16px; padding: 8px 0;
+}
+.toggle-label { font-size: 0.82rem; color: var(--chalk); }
+.toggle-sub { font-family: var(--font-mono); font-size: 0.6rem; color: var(--muted); margin-top: 2px; }
+.toggle {
+  position: relative; width: 46px; height: 26px; flex-shrink: 0;
+}
+.toggle input { opacity: 0; width: 0; height: 0; }
+.toggle-track {
+  position: absolute; cursor: pointer; inset: 0;
+  background: var(--rim); border-radius: 99px;
+  transition: background 0.2s;
+}
+.toggle-track::before {
+  content: '';
+  position: absolute; left: 3px; top: 3px;
+  width: 20px; height: 20px; border-radius: 50%;
+  background: var(--muted); transition: all 0.2s;
+}
+.toggle input:checked + .toggle-track { background: var(--crimson); }
+.toggle input:checked + .toggle-track::before {
+  transform: translateX(20px); background: #fff;
+}
+
+/* ══════════════════════════════════════════
+   ROUNDS STEPPER
+   ══════════════════════════════════════════ */
+.stepper {
+  display: flex; align-items: center; gap: 16px;
+}
+.step-btn {
+  width: 38px; height: 38px; border-radius: 50%;
+  background: var(--surface2); border: 1px solid var(--rim);
+  color: var(--chalk); font-size: 1.2rem; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  transition: all 0.2s;
+}
+.step-btn:hover { border-color: var(--ghost); }
+.step-val {
+  font-family: var(--font-serif); font-size: 2rem;
+  font-weight: 300; color: var(--chalk); min-width: 32px; text-align: center;
+}
+
+/* ══════════════════════════════════════════
+   SEPARATOR / SPACING
+   ══════════════════════════════════════════ */
+.mt-4  { margin-top: 4px; }
+.mt-8  { margin-top: 8px; }
+.mt-12 { margin-top: 12px; }
+.mt-16 { margin-top: 16px; }
+.mt-20 { margin-top: 20px; }
+.mt-24 { margin-top: 24px; }
+.mt-32 { margin-top: 32px; }
+.mb-4  { margin-bottom: 4px; }
+.mb-8  { margin-bottom: 8px; }
+.mb-16 { margin-bottom: 16px; }
+.mb-24 { margin-bottom: 24px; }
+.gap-8 { gap: 8px; }
+.gap-12{ gap: 12px;}
+.row   { display: flex; gap: 12px; width: 100%; }
+.row > * { flex: 1; }
+.text-center { text-align: center; }
+.text-muted  { color: var(--muted); font-size: 0.82rem; }
+.text-mono   { font-family: var(--font-mono); font-size: 0.72rem; }
+.section-gap { height: 20px; }
+.flex-center { display: flex; align-items: center; justify-content: center; }
+.w-full { width: 100%; }
+
+/* ══════════════════════════════════════════
+   PHASE BAR
+   ══════════════════════════════════════════ */
+.phase-bar {
+  display: flex; align-items: center; gap: 8px;
+  padding: 8px 0 20px; width: 100%;
+}
+.phase-step {
+  flex: 1; height: 2px; border-radius: 99px;
+  background: var(--rim); transition: background 0.4s;
+}
+.phase-step.done    { background: var(--crimson); }
+.phase-step.current { background: linear-gradient(90deg, var(--crimson), var(--violet)); }
+
+/* ══════════════════════════════════════════
+   ANON OVERLAY
+   ══════════════════════════════════════════ */
+.anon-banner {
+  display: flex; align-items: center; gap: 10px;
+  background: rgba(124,92,191,0.1);
+  border: 1px solid rgba(124,92,191,0.25);
+  border-radius: var(--r); padding: 10px 14px;
+  font-family: var(--font-mono); font-size: 0.65rem;
+  letter-spacing: 0.1em; color: #a07de0;
+  width: 100%;
+}
+
+/* ══════════════════════════════════════════
+   SCROLL
+   ══════════════════════════════════════════ */
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-track { background: var(--void); }
+::-webkit-scrollbar-thumb { background: var(--rim); border-radius: 4px; }
+</style>
+</head>
+<body>
+
+<!-- Ambient light blobs -->
+<div class="amb amb-1"></div>
+<div class="amb amb-2"></div>
+<div class="amb amb-3"></div>
+
+<!-- Toast -->
+<div id="toast"></div>
+
+<div id="app">
+
+  <!-- ════════════════════════════════════════
+       SCREEN 1: HOME
+       ════════════════════════════════════════ -->
+  <div class="screen active" id="screen-home">
+    <div style="height: 60px"></div>
+    <div class="wordmark">No<span>&nbsp;Names</span></div>
+    <div class="tagline">who said what — if you can figure it out</div>
+    <div style="height: 48px"></div>
+
+    <div class="card" style="max-width:420px;">
+      <div class="field">
+        <label>Your name</label>
+        <input class="input" id="home-name" type="text" placeholder="e.g. Aryan" maxlength="24" autocomplete="off"/>
+      </div>
+      <button class="btn btn-primary btn-full btn-lg mt-8" onclick="App.goCreate()">Create Room</button>
+      <div class="divider mt-16 mb-8">or</div>
+      <div class="field mb-8">
+        <label>Room code</label>
+        <input class="input" id="home-code" type="text" placeholder="e.g. RAVEN" maxlength="6"
+               style="text-transform:uppercase;letter-spacing:0.25em;font-family:var(--font-mono);font-size:1.1rem;"/>
+      </div>
+      <button class="btn btn-secondary btn-full" onclick="App.goJoin()">Join Room</button>
+    </div>
+
+    <div style="height: 32px"></div>
+    <div class="text-muted text-center" style="max-width:340px;line-height:1.7;font-size:0.75rem;">
+      Anonymous answers. Real people.<br/>
+      Can you tell who wrote what?
+    </div>
+  </div>
+
+  <!-- ════════════════════════════════════════
+       SCREEN 2: LOBBY (host + guest view)
+       ════════════════════════════════════════ -->
+  <div class="screen" id="screen-lobby">
+    <div style="height:24px"></div>
+    <div class="wordmark" style="font-size:2rem;letter-spacing:0.2em;">No<span style="font-size:2rem">&nbsp;Names</span></div>
+    <div class="section-gap"></div>
+
+    <!-- Room code + QR -->
+    <div class="card mt-8">
+      <div style="font-family:var(--font-mono);font-size:0.62rem;letter-spacing:0.25em;color:var(--muted);text-transform:uppercase;margin-bottom:8px;">Room Code</div>
+      <div class="room-code-display" id="lobby-code" onclick="App.copyCode()">——</div>
+      <div class="copy-hint">tap to copy</div>
+      <div class="section-gap"></div>
+      <div class="qr-wrap">
+        <canvas id="qr-canvas" width="200" height="200"></canvas>
+        <div class="qr-label">scan to join</div>
+      </div>
+    </div>
+
+    <!-- Players -->
+    <div class="card mt-12">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
+        <div class="card-title" style="margin:0;">Players</div>
+        <div class="status-bar">
+          <div class="status-dot live"></div>
+          <span id="lobby-count">0 / 12</span>
+        </div>
+      </div>
+      <div class="player-list" id="lobby-players"></div>
+      <div class="mt-12 text-muted" id="lobby-min-warn" style="display:none;font-size:0.72rem;font-family:var(--font-mono);">⚠ Need at least 3 players to start</div>
+    </div>
+
+    <!-- Host settings (hidden for non-host) -->
+    <div class="card mt-12" id="host-settings">
+      <div class="card-title">Game Settings</div>
+
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:16px;">
+        <div>
+          <div style="font-size:0.82rem;color:var(--chalk);">Rounds</div>
+          <div style="font-family:var(--font-mono);font-size:0.6rem;color:var(--muted);margin-top:2px;">per game session</div>
+        </div>
+        <div class="stepper">
+          <button class="step-btn" onclick="App.changeRounds(-1)">−</button>
+          <div class="step-val" id="rounds-val">5</div>
+          <button class="step-btn" onclick="App.changeRounds(1)">+</button>
+        </div>
+      </div>
+
+      <div style="font-family:var(--font-mono);font-size:0.62rem;letter-spacing:0.2em;color:var(--muted);text-transform:uppercase;margin-bottom:8px;">Game Mode</div>
+      <div class="mode-group mb-16">
+        <button class="mode-opt active crimson" id="mode-normal" onclick="App.setMode('normal')">Normal</button>
+        <button class="mode-opt" id="mode-anon" onclick="App.setMode('anonymous')">Anonymous</button>
+      </div>
+
+      <div style="font-family:var(--font-mono);font-size:0.62rem;letter-spacing:0.2em;color:var(--muted);text-transform:uppercase;margin-bottom:8px;">Prompt Source</div>
+      <div class="mode-group">
+        <button class="mode-opt active gold" id="psrc-custom" onclick="App.setPromptSrc('custom')">Custom</button>
+        <button class="mode-opt" id="psrc-preset" onclick="App.setPromptSrc('preset')">Preset Packs</button>
+      </div>
+      <div id="preset-note" style="display:none;" class="mt-8 text-muted" style="font-size:0.72rem;font-family:var(--font-mono);">Preset packs coming soon.</div>
+
+      <div class="section-gap"></div>
+      <button class="btn btn-primary btn-full btn-lg" id="btn-start" onclick="App.hostStart()">
+        Start Game →
+      </button>
+    </div>
+
+    <!-- Guest waiting card -->
+    <div class="card mt-12" id="guest-waiting" style="display:none;">
+      <div class="waiting">
+        <div class="wait-icon">🕯</div>
+        <div class="wait-text">Waiting for the host to begin…</div>
+        <div class="wait-sub">relax. the room is live.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ════════════════════════════════════════
+       SCREEN 3: PROMPT CONTRIBUTION
+       ════════════════════════════════════════ -->
+  <div class="screen" id="screen-prompts">
+    <div style="height:20px"></div>
+    <div class="badge badge-crimson mb-16">prompt phase</div>
+    <h1 style="font-family:var(--font-serif);font-size:clamp(1.8rem,6vw,2.8rem);font-weight:300;font-style:italic;text-align:center;line-height:1.3;margin-bottom:8px;">
+      Write your prompts
+    </h1>
+    <p style="text-align:center;color:var(--muted);font-size:0.82rem;margin-bottom:28px;max-width:380px;line-height:1.7;">
+      Use <b>X</b> and <b>Y</b> as placeholders — they'll be swapped with real player names each round. e.g. <i>"What would X do if Y got into trouble?"</i>
+    </p>
+
+    <div class="card w-full">
+      <div id="contrib-area"></div>
+      <div class="submit-count mt-8" id="contrib-count"></div>
+      <button class="btn btn-primary btn-full mt-16" id="btn-submit-prompts" onclick="App.submitPrompts()">
+        Submit Prompts
+      </button>
+    </div>
+
+    <div class="card mt-12" style="padding:16px 20px;">
+      <div style="font-family:var(--font-mono);font-size:0.62rem;letter-spacing:0.2em;color:var(--muted);text-transform:uppercase;margin-bottom:8px;">Submitted so far</div>
+      <div id="contrib-status" class="player-list"></div>
+    </div>
+  </div>
+
+  <!-- ════════════════════════════════════════
+       SCREEN 4: ANSWER PHASE
+       ════════════════════════════════════════ -->
+  <div class="screen" id="screen-answer">
+    <div style="height:12px"></div>
+    <div class="phase-bar" id="phase-bar-answer"></div>
+
+    <div class="prompt-card w-full">
+      <div class="prompt-num" id="ans-round-label">Round 1</div>
+      <div class="prompt-text" id="ans-prompt-text">Loading…</div>
+    </div>
+
+    <div class="card mt-12 w-full">
+      <div class="field">
+        <label>Your answer</label>
+        <textarea class="input" id="ans-input" placeholder="Write naturally — spelling and style matter here…" rows="3"></textarea>
+      </div>
+      <button class="btn btn-primary btn-full" onclick="App.submitAnswer()">Lock It In</button>
+    </div>
+
+    <div class="card mt-12" id="ans-waiting-card" style="display:none;">
+      <div class="waiting">
+        <div class="wait-icon">✍️</div>
+        <div class="wait-text">Your answer is locked in.</div>
+        <div class="submit-count mt-8" id="ans-submit-count">Waiting for others…</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ════════════════════════════════════════
+       SCREEN 5: VOTING PHASE
+       ════════════════════════════════════════ -->
+  <div class="screen" id="screen-vote">
+    <div style="height:12px"></div>
+    <div class="phase-bar" id="phase-bar-vote"></div>
+
+    <div class="prompt-card w-full">
+      <div class="prompt-num" id="vote-round-label">Round 1</div>
+      <div class="prompt-text" id="vote-prompt-text">Loading…</div>
+    </div>
+
+    <div class="mt-16 mb-8 w-full" style="display:flex;align-items:center;justify-content:space-between;">
+      <div style="font-family:var(--font-mono);font-size:0.65rem;letter-spacing:0.2em;color:var(--muted);text-transform:uppercase;">Which answer fits best?</div>
+      <div id="anon-badge" style="display:none;" class="badge badge-violet">anonymous</div>
+    </div>
+
+    <div class="answers-grid w-full" id="vote-answers"></div>
+
+    <div class="mt-16 w-full" id="vote-confirm-area" style="display:none;">
+      <button class="btn btn-gold btn-full" onclick="App.confirmVote()">Confirm Vote ✓</button>
+    </div>
+
+    <div class="card mt-16" id="vote-waiting-card" style="display:none;">
+      <div class="waiting">
+        <div class="wait-icon">🎴</div>
+        <div class="wait-text">Your vote is in.</div>
+        <div class="submit-count mt-8" id="vote-submit-count">Waiting for others…</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ════════════════════════════════════════
+       SCREEN 6: REVEAL
+       ════════════════════════════════════════ -->
+  <div class="screen" id="screen-reveal">
+    <div style="height:12px"></div>
+
+    <div class="badge badge-crimson mb-16" id="reveal-round-badge">Round 1 Results</div>
+
+    <div class="prompt-card w-full" style="margin-bottom:20px;">
+      <div class="prompt-text" id="reveal-prompt-text"></div>
+    </div>
+
+    <div id="anon-reveal-banner" style="display:none;" class="w-full mb-16">
+      <div class="anon-banner">
+        🔮 Anonymous Mode — identities stay hidden
+      </div>
+    </div>
+
+    <div class="reveal-list w-full" id="reveal-list"></div>
+
+    <div class="card mt-20 w-full" id="reveal-lb-card" style="display:none;">
+      <div class="card-title">Leaderboard</div>
+      <div class="lb-list" id="reveal-lb"></div>
+    </div>
+
+    <div class="mt-20 w-full" id="reveal-host-btn" style="display:none;">
+      <button class="btn btn-primary btn-full btn-lg" onclick="App.nextRound()">
+        Next Round →
+      </button>
+    </div>
+    <div class="mt-20 w-full" id="reveal-guest-wait">
+      <div class="text-muted text-mono text-center" style="padding:12px 0;">Waiting for host to continue…</div>
+    </div>
+  </div>
+
+  <!-- ════════════════════════════════════════
+       SCREEN 7: FINAL LEADERBOARD / WINNER
+       ════════════════════════════════════════ -->
+  <div class="screen" id="screen-final">
+    <div style="height:20px"></div>
+    <div class="badge badge-gold mb-12">Game Over</div>
+
+    <div class="winner-wrap">
+      <div class="winner-crown">👑</div>
+      <div class="winner-label">winner</div>
+      <div class="winner-name" id="final-winner-name">—</div>
+      <div class="winner-score" id="final-winner-score">0 pts</div>
+    </div>
+
+    <div class="card mt-20 w-full">
+      <div class="card-title">Final Standings</div>
+      <div class="lb-list" id="final-lb"></div>
+    </div>
+
+    <div class="row mt-20 w-full">
+      <button class="btn btn-gold btn-full" onclick="App.playAgain()">Play Again</button>
+      <button class="btn btn-ghost btn-full" onclick="App.goHome()">Leave</button>
+    </div>
+  </div>
+
+</div><!-- /#app -->
+
+<!-- QR library (pure JS, no external images) -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+<script>
+/* ══════════════════════════════════════════════════════════════════════
+   NO NAMES — MAIN APP
+   ══════════════════════════════════════════════════════════════════════ */
+
+const App = (() => {
+
+  // ── CONSTANTS ─────────────────────────────────────────────────────
+  const PRESET_PROMPTS = [
+    // Add preset prompt packs here later
+  ];
+
+  const ADJECTIVES = ["RAVEN","DUSK","ECHO","VEIL","NOIR","MIST","ONYX","SABLE","SHADE","EMBER","VOID","FROST","JADE","RUBY","ASHEN"];
+
+  // ── STATE ──────────────────────────────────────────────────────────
+  let state = {
+    uid:          null,
+    name:         null,
+    roomId:       null,
+    isHost:       false,
+    roomData:     null,
+    unsubRoom:    null,
+    myVote:       null,       // answerId selected (first tap)
+    voteConfirmed: false,
+    myAnswerSubmitted: false,
+    promptsSubmitted: false,
+    currentRound:  0,
+  };
+
+  // ── FIREBASE HELPERS ───────────────────────────────────────────────
+  const fb = () => window.__FB;
+
+  const roomRef  = (id) => fb().doc(fb().db, 'rooms', id);
+  const collRef  = (id, c) => fb().collection(fb().db, 'rooms', id, c);
+  const docRef   = (id, c, d) => fb().doc(fb().db, 'rooms', id, c, d);
+
+  function genCode() {
+    const adj = ADJECTIVES[Math.floor(Math.random() * ADJECTIVES.length)];
+    const num = String(Math.floor(Math.random() * 99) + 1).padStart(2,'0');
+    return adj + num;
+  }
+
+  function genUID() { return Math.random().toString(36).slice(2,10); }
+
+  function getOrMakeUID() {
+    let uid = localStorage.getItem('nn_uid');
+    if (!uid) { uid = genUID(); localStorage.setItem('nn_uid', uid); }
+    return uid;
+  }
+
+  // ── TOAST ──────────────────────────────────────────────────────────
+  let toastTimer;
+  function toast(msg, dur=2600) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), dur);
+  }
+
+  // ── SCREEN NAVIGATION ─────────────────────────────────────────────
+  function showScreen(id) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.getElementById('screen-' + id).classList.add('active');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  // ── QR CODE ───────────────────────────────────────────────────────
+  function drawQR(text) {
+    const canvas = document.getElementById('qr-canvas');
+    const ctx    = canvas.getContext('2d');
+    const size   = 200;
+    canvas.width = canvas.height = size;
+
+    // Draw QR using qrcodejs into a temp div, then extract
+    const tmp = document.createElement('div');
+    tmp.style.display = 'none';
+    document.body.appendChild(tmp);
+
+    try {
+      new QRCode(tmp, {
+        text, width: size, height: size,
+        colorDark:  '#e8e0f0',
+        colorLight: '#141117',
+        correctLevel: QRCode.CorrectLevel.M,
+      });
+      setTimeout(() => {
+        const qrImg = tmp.querySelector('img') || tmp.querySelector('canvas');
+        if (qrImg) {
+          ctx.fillStyle = '#141117';
+          ctx.fillRect(0, 0, size, size);
+          ctx.drawImage(qrImg, 0, 0, size, size);
+        }
+        document.body.removeChild(tmp);
+      }, 200);
+    } catch(e) { document.body.removeChild(tmp); }
+  }
+
+  // ── HOME SCREEN ───────────────────────────────────────────────────
+  async function init() {
+    state.uid = getOrMakeUID();
+    // Try reconnect to existing room
+    const savedRoom = localStorage.getItem('nn_room');
+    const savedName = localStorage.getItem('nn_name');
+    if (savedRoom && savedName) {
+      try {
+        const snap = await fb().getDoc(roomRef(savedRoom));
+        if (snap.exists()) {
+          const d = snap.data();
+          if (d.status !== 'ended') {
+            const pSnap = await fb().getDoc(docRef(savedRoom, 'players', state.uid));
+            if (pSnap.exists()) {
+              state.name   = savedName;
+              state.roomId = savedRoom;
+              state.isHost = pSnap.data().isHost || false;
+              toast('Reconnecting…');
+              await reconnect(d);
+              return;
+            }
+          }
+        }
+      } catch(e) {}
+    }
+    // Prefill name
+    const savedNameOnly = localStorage.getItem('nn_name');
+    if (savedNameOnly) document.getElementById('home-name').value = savedNameOnly;
+  }
+
+  async function reconnect(roomData) {
+    state.roomData = roomData;
+    await subscribeRoom();
+    routeByPhase(roomData.phase);
+  }
+
+  function routeByPhase(phase) {
+    switch(phase) {
+      case 'lobby':        enterLobby();         break;
+      case 'contribute':   enterContribute();    break;
+      case 'answer':       enterAnswer();        break;
+      case 'vote':         enterVote();          break;
+      case 'reveal':       enterReveal();        break;
+      case 'final':        enterFinal();         break;
+      default:             showScreen('home');
+    }
+  }
+
+  // ── CREATE ROOM ───────────────────────────────────────────────────
+  async function goCreate() {
+    const name = document.getElementById('home-name').value.trim();
+    if (!name) { toast('Enter your name first'); return; }
+    state.name = name;
+    localStorage.setItem('nn_name', name);
+
+    const code = genCode();
+    state.roomId = code;
+    state.isHost = true;
+
+    const roomData = {
+      code,
+      status:      'lobby',
+      phase:       'lobby',
+      mode:        'normal',
+      promptSrc:   'custom',
+      rounds:      5,
+      currentRound: 0,
+      prompts:     [],
+      createdAt:   fb().serverTimestamp(),
+      hostUid:     state.uid,
+    };
+
+    await fb().setDoc(roomRef(code), roomData);
+    await fb().setDoc(docRef(code, 'players', state.uid), {
+      uid:    state.uid,
+      name:   state.name,
+      isHost: true,
+      score:  0,
+      online: true,
+      joinedAt: fb().serverTimestamp(),
+    });
+
+    localStorage.setItem('nn_room', code);
+    await subscribeRoom();
+    enterLobby();
+  }
+
+  // ── JOIN ROOM ─────────────────────────────────────────────────────
+  async function goJoin() {
+    const name = document.getElementById('home-name').value.trim();
+    const code = document.getElementById('home-code').value.trim().toUpperCase();
+    if (!name) { toast('Enter your name first'); return; }
+    if (!code) { toast('Enter a room code'); return; }
+
+    state.name = name;
+    localStorage.setItem('nn_name', name);
+
+    try {
+      const snap = await fb().getDoc(roomRef(code));
+      if (!snap.exists()) { toast('Room not found'); return; }
+      const d = snap.data();
+      if (d.status === 'ended') { toast('This game has ended'); return; }
+
+      // Count players
+      const players = await fb().getDocs(collRef(code, 'players'));
+      if (players.size >= 12) { toast('Room is full (12 max)'); return; }
+
+      state.roomId = code;
+      state.isHost = false;
+
+      await fb().setDoc(docRef(code, 'players', state.uid), {
+        uid:    state.uid,
+        name:   state.name,
+        isHost: false,
+        score:  0,
+        online: true,
+        joinedAt: fb().serverTimestamp(),
+      });
+
+      localStorage.setItem('nn_room', code);
+      state.roomData = d;
+      await subscribeRoom();
+      routeByPhase(d.phase);
+    } catch(e) {
+      toast('Error joining room');
+      console.error(e);
+    }
+  }
+
+  // ── ROOM SUBSCRIPTION ─────────────────────────────────────────────
+  async function subscribeRoom() {
+    if (state.unsubRoom) state.unsubRoom();
+    state.unsubRoom = fb().onSnapshot(roomRef(state.roomId), snap => {
+      if (!snap.exists()) return;
+      const prev = state.roomData;
+      state.roomData = snap.data();
+      onRoomUpdate(prev, state.roomData);
+    });
+  }
+
+  function onRoomUpdate(prev, curr) {
+    if (!prev) return;
+    // Phase change → route
+    if (prev.phase !== curr.phase) {
+      routeByPhase(curr.phase);
+    }
+    // Live lobby updates
+    if (curr.phase === 'lobby') refreshLobby();
+    // Live answer count
+    if (curr.phase === 'answer') refreshAnswerCount();
+    // Live vote count
+    if (curr.phase === 'vote') refreshVoteCount();
+    // Live contribute status
+    if (curr.phase === 'contribute') refreshContribStatus();
+  }
+
+  // ── LOBBY ─────────────────────────────────────────────────────────
+  function enterLobby() {
+    showScreen('lobby');
+    document.getElementById('lobby-code').textContent = state.roomId;
+
+    // QR
+    const joinURL = `${location.origin}${location.pathname}?join=${state.roomId}`;
+    drawQR(joinURL);
+
+    // Settings visibility
+    document.getElementById('host-settings').style.display = state.isHost ? 'block' : 'none';
+    document.getElementById('guest-waiting').style.display = state.isHost ? 'none' : 'block';
+
+    refreshLobby();
+  }
+
+  async function refreshLobby() {
+    try {
+      const snaps = await fb().getDocs(collRef(state.roomId, 'players'));
+      const players = [];
+      snaps.forEach(d => players.push(d.data()));
+      players.sort((a,b) => (a.joinedAt?.toMillis?.() || 0) - (b.joinedAt?.toMillis?.() || 0));
+
+      document.getElementById('lobby-count').textContent = `${players.length} / 12`;
+
+      const list = document.getElementById('lobby-players');
+      list.innerHTML = players.map(p => `
+        <div class="player-pill ${p.isHost?'is-host':''} ${p.uid===state.uid?'is-me':''}">
+          <div class="player-pip ${p.online?'online':''} ${p.isHost?'host':''}"></div>
+          ${escHtml(p.name)}${p.isHost?' 👑':''}${p.uid===state.uid?' (you)':''}
+        </div>
+      `).join('');
+
+      const warn = document.getElementById('lobby-min-warn');
+      if (warn) warn.style.display = players.length < 3 ? 'block' : 'none';
+
+      // Update host UI from room data
+      if (state.roomData) {
+        const rv = document.getElementById('rounds-val');
+        if (rv) rv.textContent = state.roomData.rounds || 5;
+
+        setModeUI(state.roomData.mode || 'normal');
+        setPromptSrcUI(state.roomData.promptSrc || 'custom');
+      }
+    } catch(e) {}
+  }
+
+  function copyCode() {
+    navigator.clipboard?.writeText(state.roomId).then(() => toast('Room code copied!'));
+  }
+
+  async function changeRounds(delta) {
+    const curr = state.roomData?.rounds || 5;
+    const next = Math.max(1, Math.min(15, curr + delta));
+    document.getElementById('rounds-val').textContent = next;
+    await fb().updateDoc(roomRef(state.roomId), { rounds: next });
+  }
+
+  async function setMode(mode) {
+    setModeUI(mode);
+    await fb().updateDoc(roomRef(state.roomId), { mode });
+  }
+
+  function setModeUI(mode) {
+    document.getElementById('mode-normal').classList.toggle('active', mode === 'normal');
+    document.getElementById('mode-normal').classList.toggle('crimson', mode === 'normal');
+    document.getElementById('mode-anon').classList.toggle('active', mode === 'anonymous');
+    document.getElementById('mode-anon').classList.toggle('violet', mode === 'anonymous');
+  }
+
+  async function setPromptSrc(src) {
+    setPromptSrcUI(src);
+    await fb().updateDoc(roomRef(state.roomId), { promptSrc: src });
+    document.getElementById('preset-note').style.display = src === 'preset' ? 'block' : 'none';
+  }
+
+  function setPromptSrcUI(src) {
+    document.getElementById('psrc-custom').classList.toggle('active', src === 'custom');
+    document.getElementById('psrc-custom').classList.toggle('gold',   src === 'custom');
+    document.getElementById('psrc-preset').classList.toggle('active', src === 'preset');
+    document.getElementById('psrc-preset').classList.toggle('gold',   src === 'preset');
+  }
+
+  async function hostStart() {
+    const snaps = await fb().getDocs(collRef(state.roomId, 'players'));
+    if (snaps.size < 3) { toast('Need at least 3 players'); return; }
+
+    const d = state.roomData;
+    if (d.promptSrc === 'custom') {
+      // Move to contribute phase
+      await fb().updateDoc(roomRef(state.roomId), {
+        phase:      'contribute',
+        currentRound: 0,
+        prompts:    [],
+        promptContribCount: {},
+      });
+    } else {
+      // Use preset (empty for now)
+      await startAnswerPhase([]);
+    }
+  }
+
+  // ── CONTRIBUTE PHASE ──────────────────────────────────────────────
+  async function enterContribute() {
+    showScreen('prompts');
+
+    // Calculate how many prompts each player needs to submit
+    const snaps = await fb().getDocs(collRef(state.roomId, 'players'));
+    const playerCount = snaps.size;
+    const rounds = state.roomData.rounds || 5;
+
+    // Each player submits enough prompts for a fair share
+    const needed = Math.ceil(rounds / playerCount);
+    state.promptsNeeded = needed;
+
+    // Build input area
+    const area = document.getElementById('contrib-area');
+    area.innerHTML = '';
+    for (let i = 0; i < needed; i++) {
+      area.innerHTML += `
+        <div class="prompt-contrib">
+          <div class="contrib-num">${String(i+1).padStart(2,'0')}</div>
+          <textarea id="contrib-${i}" placeholder="e.g. What would X do if Y suddenly disappeared for a week?" rows="2"></textarea>
+        </div>
+      `;
+    }
+
+    document.getElementById('contrib-count').textContent = `${needed} prompt${needed!==1?'s':''} required from you`;
+
+    if (state.promptsSubmitted) {
+      document.getElementById('btn-submit-prompts').textContent = '✓ Prompts Submitted';
+      document.getElementById('btn-submit-prompts').disabled = true;
+    }
+
+    refreshContribStatus();
+  }
+
+  async function refreshContribStatus() {
+    const d = state.roomData;
+    if (!d) return;
+    const contribs = d.promptContribCount || {};
+    const snaps = await fb().getDocs(collRef(state.roomId, 'players'));
+    const players = [];
+    snaps.forEach(p => players.push(p.data()));
+
+    const el = document.getElementById('contrib-status');
+    if (!el) return;
+    el.innerHTML = players.map(p => {
+      const done = !!contribs[p.uid];
+      return `
+        <div class="player-pill" style="${done?'border-color:var(--gold);':''}">
+          <div class="player-pip" style="background:${done?'#4ecb71':'var(--muted)'}"></div>
+          ${escHtml(p.name)}${done?' ✓':''}
+        </div>
+      `;
+    }).join('');
+
+    // Check if all submitted
+    if (players.every(p => contribs[p.uid]) && state.isHost) {
+      // Assemble prompts and move to answer phase
+      const allPrompts = d.prompts || [];
+      const playerNames = players.map(p => p.name);
+      // Shuffle prompts, inject player names into X/Y placeholders, trim to rounds
+      const shuffled = shuffle([...allPrompts]).slice(0, d.rounds);
+      const resolved = shuffled.map(p => injectNames(p, playerNames));
+      await startAnswerPhase(resolved);
+    }
+  }
+
+  async function submitPrompts() {
+    if (state.promptsSubmitted) return;
+    const needed = state.promptsNeeded || 1;
+    const texts = [];
+    for (let i = 0; i < needed; i++) {
+      const t = document.getElementById('contrib-' + i)?.value?.trim();
+      if (!t) { toast('Fill in all prompts'); return; }
+      texts.push(t);
+    }
+
+    state.promptsSubmitted = true;
+
+    // Append to room prompts array, mark this player as submitted
+    await fb().updateDoc(roomRef(state.roomId), {
+      prompts: fb().arrayUnion(...texts),
+      [`promptContribCount.${state.uid}`]: true,
+    });
+
+    document.getElementById('btn-submit-prompts').textContent = '✓ Submitted';
+    document.getElementById('btn-submit-prompts').disabled = true;
+    toast('Prompts submitted!');
+  }
+
+  async function startAnswerPhase(prompts) {
+    await fb().updateDoc(roomRef(state.roomId), {
+      phase:        'answer',
+      currentRound: 1,
+      activePrompts: prompts,
+      answers:      {},
+      votes:        {},
+      answerCount:  0,
+      voteCount:    0,
+    });
+  }
+
+  // ── ANSWER PHASE ──────────────────────────────────────────────────
+  function enterAnswer() {
+    showScreen('answer');
+    state.myAnswerSubmitted = false;
+    document.getElementById('ans-input').value = '';
+    document.getElementById('ans-input').disabled = false;
+    document.getElementById('ans-waiting-card').style.display = 'none';
+
+    const d   = state.roomData;
+    const idx = (d.currentRound || 1) - 1;
+    const prompts = d.activePrompts || [];
+    const prompt  = prompts[idx] || 'Loading prompt…';
+
+    document.getElementById('ans-round-label').textContent = `Round ${d.currentRound} of ${d.rounds}`;
+    document.getElementById('ans-prompt-text').textContent = prompt;
+
+    buildPhaseBar('answer-bar', d.currentRound, d.rounds);
+    refreshAnswerCount();
+  }
+
+  async function submitAnswer() {
+    if (state.myAnswerSubmitted) return;
+    const text = document.getElementById('ans-input').value.trim();
+    if (!text) { toast('Write something first'); return; }
+
+    state.myAnswerSubmitted = true;
+    document.getElementById('ans-input').disabled = true;
+
+    const answerId = state.uid + '_' + Date.now();
+    const d = state.roomData;
+    const round = d.currentRound;
+
+    await fb().updateDoc(roomRef(state.roomId), {
+      [`answers.${answerId}`]: {
+        id:     answerId,
+        uid:    state.uid,
+        name:   state.name,
+        text:   text,
+        round:  round,
+        votes:  0,
+      },
+      answerCount: (d.answerCount || 0) + 1,
+    });
+
+    document.getElementById('ans-waiting-card').style.display = 'block';
+    toast('Answer locked in 🔒');
+  }
+
+  async function refreshAnswerCount() {
+    const d = state.roomData;
+    if (!d) return;
+    const snaps = await fb().getDocs(collRef(state.roomId, 'players'));
+    const total = snaps.size;
+    const submitted = d.answerCount || 0;
+    const el = document.getElementById('ans-submit-count');
+    if (el) el.textContent = `${submitted} / ${total} answered`;
+
+    // Auto-advance to vote when all answered
+    if (submitted >= total && state.isHost) {
+      await fb().updateDoc(roomRef(state.roomId), {
+        phase:     'vote',
+        voteCount: 0,
+      });
+    }
+  }
+
+  // ── VOTE PHASE ────────────────────────────────────────────────────
+  function enterVote() {
+    showScreen('vote');
+    state.myVote      = null;
+    state.voteConfirmed = false;
+
+    const d   = state.roomData;
+    const mode = d.mode || 'normal';
+    const idx  = (d.currentRound || 1) - 1;
+    const prompts = d.activePrompts || [];
+    const prompt  = prompts[idx] || '';
+    const round   = d.currentRound;
+
+    document.getElementById('vote-round-label').textContent = `Round ${round} of ${d.rounds}`;
+    document.getElementById('vote-prompt-text').textContent = prompt;
+    document.getElementById('anon-badge').style.display = mode === 'anonymous' ? 'flex' : 'none';
+    document.getElementById('vote-waiting-card').style.display = 'none';
+    document.getElementById('vote-confirm-area').style.display = 'none';
+
+    buildPhaseBar('vote-bar', round, d.rounds);
+
+    // Gather answers for this round
+    const allAnswers = d.answers || {};
+    let roundAnswers = Object.values(allAnswers).filter(a => a.round === round);
+
+    // Randomize per player (deterministic seed using uid)
+    roundAnswers = seededShuffle(roundAnswers, state.uid + round);
+
+    const grid = document.getElementById('vote-answers');
+    grid.innerHTML = '';
+
+    roundAnswers.forEach(a => {
+      const isMine = (a.uid === state.uid);
+      const div = document.createElement('div');
+      div.className = 'answer-card' + (isMine ? ' self' : '');
+      div.dataset.id = a.id;
+      div.textContent = a.text;
+      if (isMine) {
+        div.title = 'Your answer — you cannot vote for yourself';
+      } else {
+        div.addEventListener('click', () => handleVoteTap(a.id));
+      }
+      grid.appendChild(div);
+    });
+
+    refreshVoteCount();
+  }
+
+  function handleVoteTap(answerId) {
+    if (state.voteConfirmed) return;
+
+    if (state.myVote === answerId) {
+      // Second tap — show confirm button
+      document.getElementById('vote-confirm-area').style.display = 'block';
+      toast('Tap "Confirm Vote" to lock in');
+    } else {
+      // First tap — select
+      state.myVote = answerId;
+      document.querySelectorAll('.answer-card').forEach(c => {
+        c.classList.remove('selected', 'confirmed');
+        if (c.dataset.id === answerId) c.classList.add('selected');
+      });
+      document.getElementById('vote-confirm-area').style.display = 'block';
+    }
+  }
+
+  async function confirmVote() {
+    if (!state.myVote || state.voteConfirmed) return;
+    state.voteConfirmed = true;
+
+    document.querySelectorAll('.answer-card').forEach(c => {
+      c.classList.remove('selected');
+      if (c.dataset.id === state.myVote) c.classList.add('confirmed');
+    });
+    document.getElementById('vote-confirm-area').style.display = 'none';
+    document.getElementById('vote-waiting-card').style.display = 'block';
+
+    const d = state.roomData;
+    await fb().updateDoc(roomRef(state.roomId), {
+      [`votes.${state.uid}`]: state.myVote,
+      voteCount: (d.voteCount || 0) + 1,
+    });
+
+    toast('Vote confirmed ✓');
+  }
+
+  async function refreshVoteCount() {
+    const d = state.roomData;
+    if (!d) return;
+    const snaps = await fb().getDocs(collRef(state.roomId, 'players'));
+    const total = snaps.size;
+    const voted = d.voteCount || 0;
+    const el = document.getElementById('vote-submit-count');
+    if (el) el.textContent = `${voted} / ${total} voted`;
+
+    // Auto-advance to reveal when all voted
+    if (voted >= total && state.isHost) {
+      await computeScoresAndReveal();
+    }
+  }
+
+  async function computeScoresAndReveal() {
+    const d = state.roomData;
+    const round = d.currentRound;
+    const answers = d.answers || {};
+    const votes   = d.votes   || {};
+
+    // Tally votes
+    const voteTally = {}; // answerId → count
+    Object.values(votes).forEach(answerId => {
+      voteTally[answerId] = (voteTally[answerId] || 0) + 1;
+    });
+
+    // Update per-answer vote count
+    const updates = {};
+    Object.keys(voteTally).forEach(aid => {
+      if (answers[aid]) {
+        updates[`answers.${aid}.votes`] = voteTally[aid];
+      }
+    });
+
+    // Score updates per player
+    const playerScoreUpdates = {};
+    Object.keys(voteTally).forEach(aid => {
+      const a = answers[aid];
+      if (!a) return;
+      playerScoreUpdates[a.uid] = (playerScoreUpdates[a.uid] || 0) + voteTally[aid];
+    });
+
+    // Update player scores in Firestore
+    for (const [uid, delta] of Object.entries(playerScoreUpdates)) {
+      const pRef = docRef(state.roomId, 'players', uid);
+      const pSnap = await fb().getDoc(pRef);
+      if (pSnap.exists()) {
+        await fb().updateDoc(pRef, { score: (pSnap.data().score || 0) + delta });
+      }
+    }
+
+    // Determine if game over
+    const isLast = round >= (d.rounds || 5);
+    const isAnon = (d.mode || 'normal') === 'anonymous';
+    // Normal: show leaderboard every round. Anonymous: every 3 rounds + final.
+    const showLb = isAnon ? ((round % 3 === 0) || isLast) : true;
+
+    Object.assign(updates, {
+      phase:         'reveal',
+      revealRound:   round,
+      showLeaderboard: showLb,
+      isLastRound:   isLast,
+    });
+
+    await fb().updateDoc(roomRef(state.roomId), updates);
+  }
+
+  // ── REVEAL PHASE ──────────────────────────────────────────────────
+  async function enterReveal() {
+    showScreen('reveal');
+
+    const d     = state.roomData;
+    const round = d.revealRound || d.currentRound;
+    const mode  = d.mode || 'normal';
+    const isAnon = mode === 'anonymous';
+
+    document.getElementById('reveal-round-badge').textContent = `Round ${round} Results`;
+    const idx = (round) - 1;
+    const prompt = (d.activePrompts || [])[idx] || '';
+    document.getElementById('reveal-prompt-text').textContent = prompt;
+
+    document.getElementById('anon-reveal-banner').style.display = isAnon ? 'block' : 'none';
+
+    // Build reveal list
+    const answers = d.answers || {};
+    const roundAnswers = Object.values(answers).filter(a => a.round === round);
+    roundAnswers.sort((a,b) => (b.votes||0) - (a.votes||0));
+
+    const list = document.getElementById('reveal-list');
+    list.innerHTML = roundAnswers.map(a => `
+      <div class="reveal-row">
+        <div class="reveal-answer">${escHtml(a.text)}</div>
+        ${!isAnon ? `<div class="reveal-author">${escHtml(a.name)}</div>` : ''}
+        <div class="reveal-votes">
+          ${a.votes > 0 ? `<span>▲</span><span>${a.votes}</span>` : `<span style="color:var(--muted)">—</span>`}
+        </div>
+      </div>
+    `).join('');
+
+    // Leaderboard
+    const lbCard = document.getElementById('reveal-lb-card');
+    if (d.showLeaderboard) {
+      lbCard.style.display = 'block';
+      await renderLeaderboard('reveal-lb', false);
+    } else {
+      lbCard.style.display = 'none';
+    }
+
+    // Host / guest controls
+    const hostBtn  = document.getElementById('reveal-host-btn');
+    const guestWait = document.getElementById('reveal-guest-wait');
+
+    if (state.isHost) {
+      hostBtn.style.display = 'block';
+      guestWait.style.display = 'none';
+      document.querySelector('#reveal-host-btn button').textContent =
+        d.isLastRound ? 'See Final Results →' : 'Next Round →';
+    } else {
+      hostBtn.style.display = 'none';
+      guestWait.style.display = 'block';
+    }
+  }
+
+  async function nextRound() {
+    const d = state.roomData;
+    if (d.isLastRound) {
+      // Final
+      await fb().updateDoc(roomRef(state.roomId), { phase: 'final' });
+    } else {
+      const next = (d.currentRound || 1) + 1;
+      await fb().updateDoc(roomRef(state.roomId), {
+        phase:       'answer',
+        currentRound: next,
+        answerCount: 0,
+        voteCount:   0,
+      });
+    }
+  }
+
+  // ── FINAL SCREEN ──────────────────────────────────────────────────
+  async function enterFinal() {
+    showScreen('final');
+    await renderLeaderboard('final-lb', true);
+
+    // Find winner
+    const snaps = await fb().getDocs(collRef(state.roomId, 'players'));
+    let winner = null;
+    snaps.forEach(s => {
+      const p = s.data();
+      if (!winner || (p.score||0) > (winner.score||0)) winner = p;
+    });
+
+    if (winner) {
+      document.getElementById('final-winner-name').textContent = winner.name;
+      document.getElementById('final-winner-score').textContent = `${winner.score || 0} pts`;
+    }
+  }
+
+  async function renderLeaderboard(elId, final) {
+    const snaps = await fb().getDocs(collRef(state.roomId, 'players'));
+    const players = [];
+    snaps.forEach(s => players.push(s.data()));
+    players.sort((a,b) => (b.score||0) - (a.score||0));
+
+    const el = document.getElementById(elId);
+    if (!el) return;
+    el.innerHTML = players.map((p,i) => `
+      <div class="lb-row rank-${i+1<=1?1:''}">
+        <div class="lb-rank">${i+1}</div>
+        <div class="lb-name">${escHtml(p.name)}${p.uid===state.uid?' <span style="color:var(--violet);font-size:0.72rem;">(you)</span>':''}</div>
+        <div class="lb-score">${p.score||0}</div>
+      </div>
+    `).join('');
+  }
+
+  // ── PLAY AGAIN ────────────────────────────────────────────────────
+  async function playAgain() {
+    if (!state.isHost) { toast('Only the host can restart'); return; }
+    // Reset scores
+    const snaps = await fb().getDocs(collRef(state.roomId, 'players'));
+    const resets = [];
+    snaps.forEach(s => resets.push(fb().updateDoc(docRef(state.roomId, 'players', s.id), { score: 0 })));
+    await Promise.all(resets);
+
+    // Reset room
+    state.promptsSubmitted = false;
+    state.myAnswerSubmitted = false;
+
+    await fb().updateDoc(roomRef(state.roomId), {
+      phase:        'lobby',
+      status:       'lobby',
+      currentRound: 0,
+      answers:      {},
+      votes:        {},
+      prompts:      [],
+      activePrompts: [],
+      answerCount:  0,
+      voteCount:    0,
+      promptContribCount: {},
+    });
+  }
+
+  function goHome() {
+    localStorage.removeItem('nn_room');
+    state.roomId = null;
+    state.isHost = false;
+    state.roomData = null;
+    if (state.unsubRoom) { state.unsubRoom(); state.unsubRoom = null; }
+    showScreen('home');
+  }
+
+  // ── UTILITIES ─────────────────────────────────────────────────────
+  function escHtml(s) {
+    return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  // ── NAME INJECTION (X / Y → real player names) ───────────────────
+  // Replaces [X] and [Y] (or just X/Y bare) with random player names.
+  // Called by host when assembling activePrompts before the game starts.
+  function injectNames(prompt, playerNames) {
+    if (!playerNames || playerNames.length === 0) return prompt;
+
+    // Pick two distinct random players
+    const pool = shuffle([...playerNames]);
+    const nameX = pool[0] || 'someone';
+    const nameY = pool[1] || pool[0] || 'someone else';
+
+    // Support [X], [Y], {{X}}, {{Y}}, or bare uppercase X / Y
+    return prompt
+      .replace(/\[X\]|\{\{X\}\}/gi, nameX)
+      .replace(/\[Y\]|\{\{Y\}\}/gi, nameY)
+      // bare single X or Y surrounded by spaces / punctuation (word boundary)
+      .replace(/(?<![A-Za-z])X(?![A-Za-z])/g, nameX)
+      .replace(/(?<![A-Za-z])Y(?![A-Za-z])/g, nameY);
+  }
+
+  function shuffle(arr) {
+    for (let i = arr.length-1; i>0; i--) {
+      const j = Math.floor(Math.random()*(i+1));
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
+  }
+
+  function seededShuffle(arr, seed) {
+    // Simple seeded PRNG (mulberry32)
+    let s = [...seed].reduce((h,c) => (Math.imul(31,h) + c.charCodeAt(0)) | 0, 0);
+    const rand = () => { s = Math.imul(s^(s>>>15), s|1); s ^= s + Math.imul(s^(s>>>7), s|61); return ((s^(s>>>14)) >>> 0) / 4294967296; };
+    const out = [...arr];
+    for (let i = out.length-1; i>0; i--) {
+      const j = Math.floor(rand() * (i+1));
+      [out[i], out[j]] = [out[j], out[i]];
+    }
+    return out;
+  }
+
+  function buildPhaseBar(id, current, total) {
+    const bars = ['phase-bar-answer','phase-bar-vote'];
+    bars.forEach(bid => {
+      const el = document.getElementById(bid);
+      if (!el) return;
+      let html = '';
+      for (let i=1; i<=total; i++) {
+        const cls = i < current ? 'done' : i === current ? 'current' : '';
+        html += `<div class="phase-step ${cls}"></div>`;
+      }
+      el.innerHTML = html;
+    });
+  }
+
+  // ── CHECK URL FOR AUTO-JOIN ────────────────────────────────────────
+  function checkUrlJoin() {
+    const params = new URLSearchParams(location.search);
+    const joinCode = params.get('join');
+    if (joinCode) {
+      document.getElementById('home-code').value = joinCode.toUpperCase();
+      toast(`Room code ${joinCode} pre-filled!`);
+      // Clean URL
+      history.replaceState({}, '', location.pathname);
+    }
+  }
+
+  // ── PUBLIC API ────────────────────────────────────────────────────
+  return {
+    goCreate, goJoin, copyCode, changeRounds, setMode, setPromptSrc,
+    hostStart, submitPrompts, submitAnswer, confirmVote, nextRound,
+    playAgain, goHome,
+    _init: () => { checkUrlJoin(); init(); }
+  };
+
+})();
+
+// Boot
+window.addEventListener('DOMContentLoaded', () => {
+  // Wait for Firebase to be ready
+  const wait = setInterval(() => {
+    if (window.__FB) { clearInterval(wait); App._init(); }
+  }, 100);
+});
+</script>
+</body>
+</html>
