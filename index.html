@@ -1036,6 +1036,7 @@ const App = (() => {
   let state = {
     uid:          null,
     name:         null,
+    sessionId:    null,
     roomId:       null,
     isHost:       false,
     roomData:     null,
@@ -1061,6 +1062,9 @@ const App = (() => {
   }
 
   function genUID() { return Math.random().toString(36).slice(2,10); }
+  function genSessionId() {
+  return 'p_' + Math.random().toString(36).slice(2,12);
+  }
 
   function getOrMakeUID() {
     let uid = localStorage.getItem('nn_uid');
@@ -1174,6 +1178,7 @@ const App = (() => {
     const code = genCode();
     state.roomId = code;
     state.isHost = true;
+    state.sessionId = genSessionId();
 
     const roomData = {
       code,
@@ -1189,7 +1194,7 @@ const App = (() => {
     };
 
     await fb().setDoc(roomRef(code), roomData);
-    await fb().setDoc(docRef(code, 'players', state.uid), {
+    await fb().setDoc(docRef(code, 'players', state.sessionId), {
       uid:    state.uid,
       name:   state.name,
       isHost: true,
@@ -1225,8 +1230,9 @@ const App = (() => {
 
       state.roomId = code;
       state.isHost = false;
+      state.sessionId = genSessionId();
 
-      await fb().setDoc(docRef(code, 'players', state.uid), {
+      await fb().setDoc(docRef(code, 'players', state.sessionId), {
         uid:    state.uid,
         name:   state.name,
         isHost: false,
